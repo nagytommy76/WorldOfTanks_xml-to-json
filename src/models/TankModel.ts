@@ -1,5 +1,5 @@
 import { Schema, model } from 'mongoose'
-import type { ITankData } from '@Types/Modules'
+import type { VehicleDocument } from '@Types/Modules'
 
 const shells = {
    type: [
@@ -311,7 +311,7 @@ const tankDetails = {
    is_premium_igr: { type: Boolean, required: false, default: false },
 }
 
-const VehicleSchema = new Schema<ITankData>({
+const VehicleSchema = new Schema<VehicleDocument>({
    id: { type: Number, required: false, default: null },
    name: String,
    shortName: String,
@@ -321,7 +321,7 @@ const VehicleSchema = new Schema<ITankData>({
    tier: Number,
    notInShop: Boolean,
    price: { type: Schema.Types.Mixed, of: [Number, { gold: Number }] },
-   xmlId: String,
+   xmlId: { type: String, required: true, unique: true },
    tankDetails: { type: tankDetails, default: () => null, required: false, _id: false },
    siegeMode: { type: Schema.Types.Mixed, default: () => null, required: false },
    crew: {
@@ -337,6 +337,7 @@ const VehicleSchema = new Schema<ITankData>({
    mechanics: Schema.Types.Mixed,
    supplySlotCategory: { type: String, required: false, default: null },
    customRoleSlotOptions: { type: [String], required: false, default: null },
-})
+   contentHash: { type: String, required: false, default: null },
+}, { autoIndex: false }) // UploadDB creates the indexes itself, so a dry run never modifies the DB
 
-export const VehicleModel = model<ITankData>('Vehicles', VehicleSchema)
+export const VehicleModel = model<VehicleDocument>('Vehicles', VehicleSchema)
