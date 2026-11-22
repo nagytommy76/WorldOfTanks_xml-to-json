@@ -362,3 +362,13 @@ export interface ITankData {
     */
    customRoleSlotOptions?: string[] | null
 }
+
+/**
+ * @description A vehicle as stored in the `Vehicles` collection
+ */
+export interface VehicleDocument extends ITankData {
+   /**
+    * @description sha256 of the upload payload. UploadDB skips the vehicle when it is unchanged.
+    */
+   contentHash: string | null
+}
