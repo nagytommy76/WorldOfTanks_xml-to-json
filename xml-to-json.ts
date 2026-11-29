@@ -9,11 +9,11 @@ import { fileNameStartsWithByNations } from '@Utils/consts'
 import type { NationType } from '@Types/Vehicle'
 
 import ReturnSingleVehicle from '@/src/ReturnSingleVehicle'
-// import UploadDB from './src/UploadDB'
+import UploadDB from './src/UploadDB'
 // import Equipments from '@/src/VehicleEquipments/GetEquipments'
 // import ReturnDevices from '@/src/VehicleEquipments/ReturnDeluxeDevices'
 // import UploadCrewSkills from './CrewSkills/UploadCrewSkills'
-import FieldMods from './FieldModifications/FieldMods'
+// import FieldMods from './FieldModifications/FieldMods'
 
 import ReadXML from '@/Classes/ReadXML'
 
@@ -21,7 +21,7 @@ const startTime = performance.now()
 async function Main() {
    for (const nation of Object.keys(fileNameStartsWithByNations)) {
       console.log(
-         `The ${nation.toUpperCase()} nation has been started to process ---------------------------`,
+         `\x1b[33mThe \x1b[32m${nation.toUpperCase()} \x1b[33mnation \x1b[33mhas \x1b[33mbeen \x1b[33mstarted \x1b[33mto \x1b[33mprocess \x1b[32m---------------------------\x1b[0m`,
       )
 
       const fetchedJSONByNation = await fetchMetaData(nation)
@@ -69,23 +69,25 @@ async function Main() {
 //    )
 // })
 
-FieldMods().then(() => {
-   const endTime = performance.now()
-   console.log(
-      `Field Modification DB upload process has been ended in: ${((endTime - startTime) / 1000).toFixed(
-         3,
-      )} seconds seconds, and ${((endTime - startTime) / 1000 / 60).toFixed(3)} minutes`,
-   )
-})
-
-// UploadDB().then(() => {
+// FieldMods().then(() => {
 //    const endTime = performance.now()
 //    console.log(
-//       `DB upload process has been ended in: ${((endTime - startTime) / 1000).toFixed(
+//       `Field Modification DB upload process has been ended in: ${((endTime - startTime) / 1000).toFixed(
 //          3,
 //       )} seconds seconds, and ${((endTime - startTime) / 1000 / 60).toFixed(3)} minutes`,
 //    )
 // })
+
+// dryRun: true only writes the changelog to JSON/_changelog.
+// Review it, then set dryRun: false to write to MongoDB.
+UploadDB({ dryRun: false }).then(() => {
+   const endTime = performance.now()
+   console.log(
+      `DB upload process has been ended in: ${((endTime - startTime) / 1000).toFixed(
+         3,
+      )} seconds seconds, and ${((endTime - startTime) / 1000 / 60).toFixed(3)} minutes`,
+   )
+})
 
 // Equipments().then(() => {
 //    console.log('Equipments have been uploaded to DB')

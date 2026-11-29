@@ -2,6 +2,7 @@ import type { ITankDetails, JSONData } from '@/src/@Types/Modules'
 
 export default function MetaData(baseName: string, fetchedJSONByNation: JSONData): ITankDetails {
    const metaData = {} as ITankDetails
+   if (!fetchedJSONByNation || Object.keys(fetchedJSONByNation).length === 0) return metaData
    for (const [tank_id, vehicle] of Object.entries(fetchedJSONByNation as Record<string, ITankDetails>)) {
       if (vehicle.tag.toLowerCase().trim() === baseName.toLowerCase().trim()) {
          metaData.tank_id = Number(tank_id)
