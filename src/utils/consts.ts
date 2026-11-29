@@ -1,23 +1,26 @@
 /**
- * @description List of file names to exclude
+ * @description Name segments that mark special-mode / training vehicle files.
+ * A file is excluded when one of its `_`-separated name segments equals a token exactly,
+ * e.g. `LE` excludes `It13_Progetto_M35_mod_46_LE` but not `F137_LEOX`.
  */
 export const notToIncludeFileNames = [
    'bob',
    'Dummy',
    'MapsTraining',
    '7x7',
-   '_IGR',
-   // 'FL',
-   '_FL',
-   '_FR',
+   'IGR',
+   'FL',
+   'FR',
    'CN',
    'NewOnBoarding',
    'StoryModeStealth',
+   'StoryModeHard',
    'StoryMode',
    'fallout',
    'GrandFinal',
    'SH',
-   '_LE',
+   'SHXXI',
+   'LE',
    'CO',
    'CFE',
    'Pillbox',

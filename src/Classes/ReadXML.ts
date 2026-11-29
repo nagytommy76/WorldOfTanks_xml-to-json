@@ -57,8 +57,8 @@ export default class ReadXML {
          })
          // exclude training / special mode vehicles
          .filter((file) => {
-            const base = path.basename(file, '.xml')
-            return !notToIncludeFileNames.some((bad) => base.includes(bad))
+            const nameSegments = path.basename(file, '.xml').split('_')
+            return !nameSegments.some((segment) => notToIncludeFileNames.includes(segment))
          })
 
       if (nationXMLFiles.length === 0) {

@@ -64,7 +64,7 @@ The `XML/` and `JSON/` directories are gitignored. `XML/` has to be extracted by
 
 **Siege mode.** A vehicle with siege mode has a separate `<name>_siege_mode.xml` file. It is converted on its own into its own JSON, after stripping `siege`/`mode` from the name for metadata lookups. At upload time, `UploadDB` stores only the _difference_ between the siege JSON and the normal JSON as `siegeMode`, using [src/VehicleDiff.ts](src/VehicleDiff.ts).
 
-**File filtering.** Each nation's XML files are selected by name prefix (`fileNameStartsWithByNations` in [src/utils/consts.ts](src/utils/consts.ts), e.g. `ussr: 'R'`, `uk: 'GB'`). Special-mode and training vehicles are dropped by substring match against `notToIncludeFileNames`. Short tokens in that list such as `'FL'` and `'cl'` can accidentally exclude real vehicles.
+**File filtering.** Each nation's XML files are selected by name prefix (`fileNameStartsWithByNations` in [src/utils/consts.ts](src/utils/consts.ts), e.g. `ussr: 'R'`, `uk: 'GB'`). Special-mode and training vehicles are dropped when one of the file name's `_`-separated segments equals a token in `notToIncludeFileNames` exactly, so `LE` excludes `It13_Progetto_M35_mod_46_LE` but not `F137_LEOX`. A new special-mode suffix needs its exact segment added to the list, because a longer variant is not covered by a shorter token (`StoryModeHard` is listed separately from `StoryMode`).
 
 **Hardcoded lists.** These lists are maintained by hand and need updating when the game adds content:
 
