@@ -14,6 +14,8 @@ import UploadDB from './src/UploadDB'
 // import ReturnDevices from '@/src/VehicleEquipments/ReturnDeluxeDevices'
 // import UploadCrewSkills from './CrewSkills/UploadCrewSkills'
 // import FieldMods from './FieldModifications/FieldMods'
+import T11Trees from './FieldModifications/T11Modifications/T11Trees.helper'
+import UploadT11Modifications from './FieldModifications/T11Modifications/UploadT11Modifications'
 
 import ReadXML from '@/Classes/ReadXML'
 
@@ -78,16 +80,24 @@ async function Main() {
 //    )
 // })
 
+T11Trees().then((t11Trees) => {
+   UploadT11Modifications()
+})
+
+// UploadT11Modifications().then(() => {
+//    console.log('Tier 11 modifications have been uploaded to DB')
+// })
+
 // dryRun: true only writes the changelog to JSON/_changelog.
 // Review it, then set dryRun: false to write to MongoDB.
-UploadDB({ dryRun: false }).then(() => {
-   const endTime = performance.now()
-   console.log(
-      `DB upload process has been ended in: ${((endTime - startTime) / 1000).toFixed(
-         3,
-      )} seconds seconds, and ${((endTime - startTime) / 1000 / 60).toFixed(3)} minutes`,
-   )
-})
+// UploadDB({ dryRun: false }).then(() => {
+//    const endTime = performance.now()
+//    console.log(
+//       `DB upload process has been ended in: ${((endTime - startTime) / 1000).toFixed(
+//          3,
+//       )} seconds seconds, and ${((endTime - startTime) / 1000 / 60).toFixed(3)} minutes`,
+//    )
+// })
 
 // Equipments().then(() => {
 //    console.log('Equipments have been uploaded to DB')

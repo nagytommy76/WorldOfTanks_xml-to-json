@@ -41,6 +41,7 @@ const VEHICLES_WITH_MECHANICS = [
    'S41_BV_111',
    'GB147_FV4025_Contriver',
    'GB152_AT_FV230_Breaker',
+   'GB159_FV4602_Victorious',
    'GB158_Executor',
    'R228_KR_1',
    'R230_Object_432U',

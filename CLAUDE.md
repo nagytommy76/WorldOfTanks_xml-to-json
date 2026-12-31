@@ -25,27 +25,29 @@ Read the following to get the full context of the project:
 
 `xml-to-json.ts` holds several independent pipelines. You pick one by commenting or uncommenting the calls at the bottom of the file. Only one is usually active (currently `FieldMods()`). There are no CLI flags. To run a different job, change which call is uncommented and don't add a new entry file.
 
-| Pipeline                 | Entry                                          | Input                                                                                    | Output                                                         |
-| ------------------------ | ---------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Vehicle XML → JSON       | `Main()` in `xml-to-json.ts`                   | `XML/<nation>/*.xml` + WG API                                                            | `JSON/<nation>/<xmlId>.json`                                   |
-| Vehicles → DB            | `src/UploadDB.ts`                              | `JSON/<nation>/*.json` (only vehicles whose XML exists in `XML/<nation>/`)               | `Vehicles` collection + `JSON/_changelog/*.json` report        |
-| Equipment → DB           | `src/VehicleEquipments/GetEquipments.ts`       | `XML/common/equipments/vehicle_equipments.xml` + WG API                                  | `EquipmentModel`                                               |
-| Devices/boosters → DB    | `src/VehicleEquipments/ReturnDeluxeDevices.ts` | `XML/common/optional_devices/*.xml`, `battle_boosters.xml` + WG API                      | `DevicesModel`                                                 |
-| Crew skills → DB         | `CrewSkills/UploadCrewSkills.ts`               | `XML/common/tankmen.xml` + WG API                                                        | `CrewSkillModel`                                               |
-| Field modifications → DB | `FieldModifications/FieldMods.ts`              | `XML/common/post_progression/{field_modifications,field_modifications_trees,prices}.xml` | `fieldModifications` (base/pair discriminators), trees, prices |
+| Pipeline                 | Entry                                                           | Input                                                                                              | Output                                                         |
+| ------------------------ | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Vehicle XML → JSON       | `Main()` in `xml-to-json.ts`                                    | `XML/<nation>/*.xml` + WG API                                                                      | `JSON/<nation>/<xmlId>.json`                                   |
+| Vehicles → DB            | `src/UploadDB.ts`                                               | `JSON/<nation>/*.json` (only vehicles whose XML exists in `XML/<nation>/`)                         | `Vehicles` collection + `JSON/_changelog/*.json` report        |
+| Equipment → DB           | `src/VehicleEquipments/GetEquipments.ts`                        | `XML/common/equipments/vehicle_equipments.xml` + WG API                                            | `EquipmentModel`                                               |
+| Devices/boosters → DB    | `src/VehicleEquipments/ReturnDeluxeDevices.ts`                  | `XML/common/optional_devices/*.xml`, `battle_boosters.xml` + WG API                                | `DevicesModel`                                                 |
+| Crew skills → DB         | `CrewSkills/UploadCrewSkills.ts`                                | `XML/common/tankmen.xml` + WG API                                                                  | `CrewSkillModel`                                               |
+| Field modifications → DB | `FieldModifications/FieldMods.ts`                               | `XML/common/post_progression/{field_modifications,field_modifications_trees,prices}.xml`           | `fieldModifications` (base/pair discriminators), trees, prices |
+| Tier 11 upgrades → DB    | `FieldModifications/T11Modifications/UploadT11Modifications.ts` | `XML/common/post_progression/{veh_skill_configs/*,features,prices}.xml` + `XML/veh_skill_tree.xml` | `t11ModificationTrees` (one tree per vehicle)                  |
 
 The vehicle flow has two stages: first convert XML to JSON with `Main()`, then upload the JSON with `UploadDB()`.
 
 After a game patch:
 
-1. Extract and decompile the new XML into a clean `XML/`, so vehicles removed from the game really disappear.
+1. Extract and decompile the new XML into a clean `XML/`, so vehicles removed from the game really disappear. This also removes `XML/veh_skill_tree.xml`, so export it again from the client's `veh_skill_tree.mo`. Without it `UploadT11Modifications` throws.
 2. Run `Main()`. `UploadDB` throws if a vehicle's JSON is missing or older than its XML, `list.xml` or `components/*.xml`.
 3. Run `UploadDB({ dryRun: true })` and review the report in `JSON/_changelog/`. It lists new vehicles, changed vehicles with every changed value as `{ path, old, new }`, and vehicles that are in the DB but no longer in the XML. A dry run only reads the DB.
 4. Run `UploadDB()` to write the new and changed vehicles.
+5. Run `UploadT11Modifications()` to update the tier 11 upgrade trees.
 
 `Main()` itself stays a full conversion. A vehicle's JSON also depends on the shared component files, `list.xml` and WG API data, so changes can only be detected reliably on the final JSON.
 
-The `XML/` and `JSON/` directories are gitignored. `XML/` has to be extracted by hand from the game client. Its layout is `XML/<nation>/` for vehicle files plus `list.xml`, `XML/<nation>/components/` for shared component definitions, and `XML/common/` for files that apply to all nations.
+The `XML/` and `JSON/` directories are gitignored. `XML/` has to be extracted by hand from the game client. Its layout is `XML/<nation>/` for vehicle files plus `list.xml`, `XML/<nation>/components/` for shared component definitions, and `XML/common/` for files that apply to all nations. `XML/veh_skill_tree.xml` holds the in-game titles and descriptions of the tier 11 upgrades. Its root element is `<translations>`, so `parseXMLFile` can't load it.
 
 ## Architecture notes
 
@@ -72,11 +74,11 @@ The `XML/` and `JSON/` directories are gitignored. `XML/` has to be extracted by
 - the skip lists in the equipment, device and crew-skill uploaders
 - `FieldModifications/FieldModNames.tsx`, which maps each pair option's `imgName` to its in-game display name, keyed by pair prefix
 
-**Idempotency differs by uploader.** `FieldMods` upserts with `bulkWrite` on `key`/`role`, and `UploadDB` upserts with `bulkWrite` `replaceOne` on `xmlId` (unique index), so both are safe to re-run. `UploadDB` stores a `contentHash` (sha256 of the key-sorted upload payload, [src/utils/contentHash.ts](src/utils/contentHash.ts)) on every vehicle and only rewrites vehicles whose hash changed. The payload is built in [src/VehiclePayload.ts](src/VehiclePayload.ts) and the old/new value diff in [src/VehicleChanges.ts](src/VehicleChanges.ts). It never deletes vehicles that left the game, it only reports them. `Equipments`, `UploadDevices` and `UploadCrewSkills` call `new Model(...).save()`, so re-running them creates duplicate documents unless the collection is cleared first.
+**Idempotency differs by uploader.** `FieldMods` upserts with `bulkWrite` on `key`/`role`, `UploadDB` upserts with `bulkWrite` `replaceOne` on `xmlId` (unique index), and `UploadT11Modifications` does the same on `vehicleXmlId`, so all three are safe to re-run. `UploadDB` stores a `contentHash` (sha256 of the key-sorted upload payload, [src/utils/contentHash.ts](src/utils/contentHash.ts)) on every vehicle and only rewrites vehicles whose hash changed. The payload is built in [src/VehiclePayload.ts](src/VehiclePayload.ts) and the old/new value diff in [src/VehicleChanges.ts](src/VehicleChanges.ts). It never deletes vehicles that left the game, it only reports them. `Equipments`, `UploadDevices` and `UploadCrewSkills` call `new Model(...).save()`, so re-running them creates duplicate documents unless the collection is cleared first.
 
 **Fail loudly on XML structure changes.** The field-modification parsers deliberately `throw` when the XML has an unexpected shape, for example a pair without exactly 2 options or a price tag without exactly one currency marker. The goal is that a game patch which changes the format stops the seed instead of writing wrong data. Follow the same approach in new parsers.
 
-**Layers.** Domain and raw-XML types live in `src/@Types/` and `FieldModifications/FieldMod.types.ts`. Mongoose schemas live in `src/models/`; field-mod input and DB types sit next to their schemas in `src/models/FieldMods/`. `src/Classes/` holds small builder classes (`BaseEquipment`, `Equipment`, `Devices`, `CrewSkills`) that normalize XML modifiers before they are saved.
+**Layers.** Domain and raw-XML types live in `src/@Types/` and `FieldModifications/FieldMod.types.ts`. Mongoose schemas live in `src/models/`; field-mod input and DB types sit next to their schemas in `src/models/FieldMods/`. The tier 11 upgrades are the exception: their raw and DB types are both in `FieldModifications/T11Modifications/T11Modification.types.ts`. `src/Classes/` holds small builder classes (`BaseEquipment`, `Equipment`, `Devices`, `CrewSkills`) that normalize XML modifiers before they are saved.
 
 ## Path aliases
 
